@@ -152,6 +152,8 @@
   .hero-strip .wrap{max-width:1440px; padding:0 max(24px,4vw);}
   .strip-intro{display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px clamp(28px,4vw,56px); align-items:start; margin:0 0 30px;}
   header.hero .hero-strip .strip-lede{margin:0; max-width:none; color:#DDE3EF; font-size:clamp(1.05rem,1.25vw,1.22rem); line-height:1.6;}
+  header.hero .hero-strip .strip-qs{margin:10px 0 0; padding-left:1.3em;}
+  .hero-strip .strip-qs li{margin:2px 0;}
   .hero-strip .strip-gap{border-left:3px solid var(--gold-bright); padding-left:clamp(16px,2vw,26px); color:#F4EFE3;}
   .hero-strip .strip-gap b{color:var(--gold-bright);}
   @media (max-width:860px){.strip-intro{grid-template-columns:1fr;}}
@@ -382,6 +384,8 @@
   footer p{font-size:.78rem; color:var(--slate); max-width:80ch;}
   footer p + p{margin-top:8px;}
   footer .foot-contact{margin-top:14px; padding-top:14px; border-top:1px solid var(--line); color:var(--ink-soft);}
+  footer .foot-thanks{margin-top:14px; padding-top:14px; border-top:1px solid var(--line); color:var(--ink-soft);}
+  footer .foot-thanks b{color:var(--ink);}
   footer a{color:var(--gold); text-decoration:none; font-weight:600;}
   footer a:hover{text-decoration:underline;}
 
@@ -814,7 +818,7 @@
   @media (max-width:760px){
     .fn-host{margin-right:0;}
     .fn-host:not(.fn-plain){margin-top:34px !important;}
-    .fn-plain > h3{padding-right:64px;}
+    .fn-plain > h3, .fn-plain > .tt-sub{padding-right:64px;}
     .fn-hit{top:-26px; right:6px; width:56px; height:56px;}
     .fn-sph{width:56px; height:56px;}
     .fn-t1{font-size:15px;} .fn-t2{font-size:6.5px;}
