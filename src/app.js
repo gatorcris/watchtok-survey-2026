@@ -354,7 +354,13 @@ function renderClosed() {
             <li>What they buy: the core alone buys about 155,000 watches a year</li>
             <li>A step-by-step playbook for reaching them, from first post to weekly scorecard</li>
           </ul>
-          <a class="brand-cta-btn" href="results/?ref=home">See the free preview <span aria-hidden="true">→</span></a>
+          <div class="brand-cta-actions">
+            <a class="brand-cta-btn" href="results/?ref=home">See the free preview <span aria-hidden="true">→</span></a>
+            <button class="brand-cta-video" type="button" data-launch-video aria-haspopup="dialog">
+              <img src="assets/launch/cris-thumb.jpg" alt="" width="44" height="44">
+              <span><span aria-hidden="true">▶</span> Watch the 90-second overview</span>
+            </button>
+          </div>
         </aside>
         <div class="notice"><strong>Independent research.</strong> No watch brand has sponsored, commissioned, reviewed, or approved this survey.</div>
         ${formMarkup}
@@ -456,6 +462,62 @@ app.addEventListener("click", async (event) => {
   persistLocal();
   scheduleSync();
   render();
+});
+
+// ------------------------------------------------------------------ launch video pop-up
+// The video loads only when the pop-up opens, and is removed again on close so it stops.
+const LAUNCH_VIDEO = "assets/launch/watchtok-launch-web.mp4";
+const LAUNCH_POSTER = "assets/launch/watchtok-launch-poster.jpg";
+let videoReturnFocus = null;
+
+function closeLaunchVideo() {
+  const box = document.querySelector(".video-lightbox");
+  if (!box) return;
+  const video = box.querySelector("video");
+  if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+  box.remove();
+  document.removeEventListener("keydown", launchVideoKeys);
+  document.body.classList.remove("video-open");
+  if (videoReturnFocus) videoReturnFocus.focus();
+}
+
+function launchVideoKeys(event) {
+  if (event.key === "Escape") { event.preventDefault(); closeLaunchVideo(); return; }
+  if (event.key === "Tab") {
+    const box = document.querySelector(".video-lightbox");
+    if (!box) return;
+    const items = [...box.querySelectorAll("button, video")];
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+}
+
+function openLaunchVideo(trigger) {
+  if (document.querySelector(".video-lightbox")) return;
+  videoReturnFocus = trigger || null;
+  const box = document.createElement("div");
+  box.className = "video-lightbox";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "The 2026 WatchTok Report: 90-second overview");
+  box.innerHTML = `
+    <div class="video-lightbox-frame">
+      <button class="video-lightbox-close" type="button" aria-label="Close video">×</button>
+      <video controls playsinline preload="none" poster="${LAUNCH_POSTER}" src="${LAUNCH_VIDEO}"></video>
+    </div>`;
+  box.addEventListener("click", (event) => {
+    if (event.target === box || event.target.closest(".video-lightbox-close")) closeLaunchVideo();
+  });
+  document.body.appendChild(box);
+  document.body.classList.add("video-open");
+  document.addEventListener("keydown", launchVideoKeys);
+  box.querySelector(".video-lightbox-close").focus();
+}
+
+document.addEventListener("click", (event) => {
+  const trigger = event.target.closest("[data-launch-video]");
+  if (trigger) { event.preventDefault(); openLaunchVideo(trigger); }
 });
 
 app.addEventListener("submit", async (event) => {
