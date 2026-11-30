@@ -232,6 +232,20 @@ footer a:hover { color: white; }
 .brand-cta-btn:hover { background: #d8ad55; transform: translateY(-1px); }
 .brand-cta-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 560px) { .brand-cta-btn { display: flex; justify-content: center; } }
+.brand-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 20px; }
+.brand-cta-actions .brand-cta-btn { margin-top: 0; }
+.brand-cta-video { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; text-align: left; }
+.brand-cta-video img { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid #d8ad55; object-fit: cover; }
+.brand-cta-video:hover span, .brand-cta-video:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.brand-cta-video:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 999px; }
+@media (max-width: 560px) { .brand-cta-actions { flex-direction: column; align-items: stretch; } .brand-cta-video { justify-content: center; } }
+.video-lightbox { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8, 12, 22, .86); }
+.video-lightbox-frame { position: relative; width: min(100%, calc((100vh - 40px) * 9 / 16), 420px); aspect-ratio: 9 / 16; }
+.video-lightbox video { display: block; width: 100%; height: 100%; border-radius: 14px; background: #000; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.video-lightbox-close { position: absolute; top: -14px; right: -14px; z-index: 1; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; color: #111827; font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.video-lightbox-close:focus-visible { outline: 3px solid #d8ad55; outline-offset: 2px; }
+@media (max-width: 560px) { .video-lightbox-close { top: 6px; right: 6px; } }
+body.video-open { overflow: hidden; }
 .brand-cta-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .brand-cta-list li { position: relative; padding-left: 26px; color: #d7dbe3; font-size: clamp(1rem, 2vw, 1.1rem); }
 .brand-cta-list li::before { content: "✓"; position: absolute; left: 0; color: #d8ad55; font-weight: 900; }
