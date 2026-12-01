@@ -33,14 +33,23 @@ test("V9 contact consent is future-surveys-only and disabled in Test Mode", asyn
   assert.doesNotMatch(app, /receive the published report/);
 });
 
-test("V9 publishes the canonical URL and remains intentionally unindexed before launch", async () => {
+test("Public pages are indexable; results, repo files and private paths stay out of search", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const results = await readFile(new URL("../results/index.html", import.meta.url), "utf8");
+  const findings = await readFile(new URL("../findings/index.html", import.meta.url), "utf8");
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   const robots = await readFile(new URL("../robots.txt", import.meta.url), "utf8");
 
   assert.match(readme, /https:\/\/watchtoksurvey\.com\//);
-  assert.match(html, /noindex,nofollow/);
-  assert.match(robots, /Disallow: \/$/m);
+  assert.doesNotMatch(html, /noindex/);
+  assert.doesNotMatch(findings, /noindex/);
+  assert.match(results, /noindex,nofollow/);
+  assert.doesNotMatch(robots, /^Disallow: \/$/m);
+  for (const path of ["/results/", "/docs/", "/supabase/", "/tests/", "/src/"]) {
+    assert.match(robots, new RegExp(`^Disallow: ${path.replace(/\//g, "\\/")}$`, "m"));
+  }
+  assert.match(robots, /^Allow: \/findings\/$/m);
+  assert.match(robots, /^Sitemap: https:\/\/watchtoksurvey\.com\/sitemap\.xml$/m);
 });
 
 test("V9 has creator-neutral social sharing metadata", async () => {
