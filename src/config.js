@@ -22,4 +22,4 @@ export const SUPPORT_EMAIL = "watchtoksurvey@gmail.com";
 // Cookieless page analytics (Cloudflare Web Analytics JS beacon). Empty = off.
 // Paste the site token from the Cloudflare dashboard (Web Analytics > Add a site) to turn it on,
 // and only after the privacy wording for it is live.
-export const CF_ANALYTICS_TOKEN = "";
+export const CF_ANALYTICS_TOKEN = "939fd30deb58456591f87fac7ba5fbb6";
