@@ -167,3 +167,8 @@ nav.top a.locked::after { content: " 🔒"; font-size: .7rem; }
 .code-note.good::first-letter { color: var(--gold, #B8860B); }
 .code-note.bad { color: #D9534F; font-weight: 600; }
 .gate-card .gate-loading { color: #4A4E57; }
+
+/* Resend confirmation (site health fixes, Dec 2026) */
+.resend-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e6dcc8; }
+.resend-box .gate-fine { margin: 6px 0; }
+.resend-box .gate-btn:disabled { opacity: .6; cursor: default; }

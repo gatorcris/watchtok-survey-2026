@@ -30,7 +30,7 @@ function friendlyError(error) {
   if (/invalid login credentials/i.test(msg)) return "That email and password don't match an account.";
   if (/already registered|already been registered/i.test(msg)) return "An account with that email already exists. Try signing in.";
   if (/password should be at least/i.test(msg)) return "Please use a password of at least 10 characters.";
-  if (/email not confirmed/i.test(msg)) return "Please confirm your email first, then sign in.";
+  if (/email not confirmed/i.test(msg)) return "Please confirm your email first, then sign in. Use the button below if you need a new link.";
   if (/rate limit/i.test(msg)) return "Too many attempts. Please wait a few minutes and try again.";
   if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection and try again.";
   return msg;
@@ -53,6 +53,7 @@ async function api(path, { method = "GET", body, token, headers = {} } = {}) {
   if (!response.ok) {
     const error = new Error(data?.msg || data?.message || data?.error_description || data?.error || `Request failed (${response.status})`);
     error.status = response.status;
+    error.code = data?.error_code || data?.code || "";
     throw error;
   }
   return data;
@@ -133,6 +134,71 @@ function logEvent(event, detail = null) {
     .catch(() => { /* usage logging must never block reading */ });
 }
 
+// ------------------------------------------------------------------ funnel + error log
+// Anonymous steps (supabase/027 site_funnel_events): a random per-tab id, the page, the step,
+// and the server's error code only. Never emails, names or anything typed into a form.
+const JUNK_HINT = "Not in your inbox? Check Junk / Other. Outlook and Hotmail sometimes file us there.";
+const FUNNEL_SID_KEY = "watchtok-funnel-sid";
+function funnelSession() {
+  try {
+    let sid = sessionStorage.getItem(FUNNEL_SID_KEY);
+    if (!sid) { sid = crypto.randomUUID(); sessionStorage.setItem(FUNNEL_SID_KEY, sid); }
+    return sid;
+  } catch { return crypto.randomUUID(); }
+}
+function funnel(step, { outcome = null, code = "", detail = "" } = {}) {
+  try {
+    fetch(`${SUPABASE_URL}/rest/v1/site_funnel_events`, {
+      method: "POST",
+      keepalive: true,
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({
+        session_id: funnelSession(),
+        page: location.pathname.slice(0, 60),
+        step,
+        outcome,
+        error_code: String(code || "").slice(0, 60) || null,
+        detail: String(detail || "").slice(0, 200) || null
+      })
+    }).catch(() => { /* logging must never block the visitor */ });
+  } catch { /* ignore */ }
+}
+function errorCode(error) {
+  return error?.code || (error?.status ? `http_${error.status}` : (/failed to fetch|network/i.test(error?.message || "") ? "network" : "unknown"));
+}
+
+// Browser errors on this page: at most 5 per tab.
+const JS_ERR_KEY = "watchtok-js-errors";
+function logJsError(message, where = "") {
+  try {
+    const n = Number(sessionStorage.getItem(JS_ERR_KEY) || 0);
+    if (n >= 5) return;
+    sessionStorage.setItem(JS_ERR_KEY, String(n + 1));
+  } catch { /* ignore */ }
+  funnel("js_error", { outcome: "error", detail: `${String(message || "error")}${where ? ` @ ${where}` : ""}` });
+}
+window.addEventListener("error", (e) => {
+  const file = String(e.filename || "").split("/").pop();
+  logJsError(e.message, file ? `${file}:${e.lineno}` : "");
+});
+window.addEventListener("unhandledrejection", (e) => logJsError(e.reason?.message || e.reason, "promise"));
+
+// Field Note opens (supabase/027 results_log_field_note): once per note per page load.
+// The server checks the note id and the reader's tier; failures stay silent.
+const loggedNotes = new Set();
+function logFieldNote(hit) {
+  const id = String(hit?.getAttribute("aria-controls") || "").replace(/^fn-/i, "").toUpperCase();
+  if (!/^[A-Z]$/.test(id) || loggedNotes.has(id) || !current.session) return;
+  loggedNotes.add(id);
+  token()
+    .then((t) => api("/rest/v1/rpc/results_log_field_note", { method: "POST", token: t, body: { p_note: `FN-${id}` } }))
+    .catch(() => { /* usage logging must never block reading */ });
+}
+document.addEventListener("click", (e) => { const h = e.target.closest?.(".fn-hit"); if (h) logFieldNote(h); }, true);
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("fn-hit")) logFieldNote(e.target);
+}, true);
+
 // ------------------------------------------------------------------ views
 
 function brandBlock() {
@@ -163,7 +229,7 @@ function showMsg(form, text, kind = "error") {
   if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-function renderGate(mode = "register", notice = "", kind = "ok") {
+function renderGate(mode = "register", notice = "", kind = "ok", pendingEmail = "") {
   bar.hidden = true;
   document.querySelector(".reader-watermark")?.remove();
   if (mode === "forgot") return renderForgot(notice, kind);
@@ -173,7 +239,7 @@ function renderGate(mode = "register", notice = "", kind = "ok") {
       <section class="gate-card" aria-labelledby="gate-title">
         ${brandBlock()}
         <h1 id="gate-title">The 2026 WatchTok Enthusiast Survey results</h1>
-        <p class="gate-sub">How WatchTok works, what the community spends, and a playbook for reaching it. Free registration unlocks the preview; collaborators with a passcode get the full report.</p>
+        <p class="gate-sub">How WatchTok works, what the community spends, and a playbook for reaching it. Free registration unlocks the Preview.</p>
         <div class="gate-tabs" role="tablist">
           <button type="button" role="tab" data-mode="register" aria-selected="${isRegister}">Create account</button>
           <button type="button" role="tab" data-mode="signin" aria-selected="${!isRegister}">Sign in</button>
@@ -193,7 +259,8 @@ function renderGate(mode = "register", notice = "", kind = "ok") {
           <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
           <button class="gate-btn" type="submit">Sign in</button>
         </form>
-        <p class="gate-fine"><a href="#" id="forgot-link">Forgot your password?</a></p>`}
+        <p class="gate-fine"><a href="#" id="forgot-link">Forgot your password?</a></p>
+        ${pendingEmail ? resendBlock(pendingEmail) : ""}`}
         <p class="gate-fine">We use your details only to manage access to these results. Survey responses are shown only as anonymous totals. <a href="../privacy.html">Privacy Statement</a></p>
       </section>
     </div>`;
@@ -203,7 +270,55 @@ function renderGate(mode = "register", notice = "", kind = "ok") {
   const form = app.querySelector("form");
   if (notice) showMsg(form, notice, kind);
   form.addEventListener("submit", isRegister ? onRegister : onSignIn);
+  if (pendingEmail) {
+    const emailInput = form.querySelector('input[name="email"]');
+    if (emailInput && !emailInput.value) emailInput.value = pendingEmail;
+    wireResend(pendingEmail);
+  }
   form.querySelector("input")?.focus();
+}
+
+// ------------------------------------------------------------------ resend confirmation
+const RESEND_KEY = "watchtok-resend-at";
+const RESEND_WAIT = 60;
+function resendBlock(email) {
+  return `<div class="resend-box" id="resend-box">
+    <p class="gate-fine"><strong>Didn't get the confirmation email?</strong> ${esc(JUNK_HINT)}</p>
+    <p class="gate-fine"><button class="gate-btn secondary" type="button" id="resend-btn" data-email="${esc(email)}">Resend confirmation email</button></p>
+    <p class="gate-fine resend-note" role="status" aria-live="polite"></p>
+  </div>`;
+}
+function resendWaitLeft() {
+  try { return Math.max(0, RESEND_WAIT - Math.floor((Date.now() - Number(sessionStorage.getItem(RESEND_KEY) || 0)) / 1000)); } catch { return 0; }
+}
+function wireResend(email) {
+  const btn = app.querySelector("#resend-btn");
+  const note = app.querySelector(".resend-note");
+  if (!btn) return;
+  let timer = null;
+  const tick = () => {
+    const left = resendWaitLeft();
+    btn.disabled = left > 0;
+    btn.textContent = left > 0 ? `Resend in ${left}s` : "Resend confirmation email";
+    if (left <= 0 && timer) { clearInterval(timer); timer = null; }
+  };
+  const startTimer = () => { tick(); if (!timer) timer = setInterval(tick, 1000); };
+  if (resendWaitLeft() > 0) startTimer();
+  btn.addEventListener("click", async () => {
+    if (resendWaitLeft() > 0) return;
+    try { sessionStorage.setItem(RESEND_KEY, String(Date.now())); } catch { /* ignore */ }
+    startTimer();
+    try {
+      await api(`/auth/v1/resend?redirect_to=${encodeURIComponent(returnUrl())}`, { method: "POST", body: { type: "signup", email } });
+      funnel("resend_confirm", { outcome: "ok" });
+      note.textContent = `If ${email} still needs confirming, a new link is on its way. It can take a few minutes.`;
+    } catch (error) {
+      funnel("resend_confirm", { outcome: "error", code: errorCode(error) });
+      note.textContent = /rate limit|seconds/i.test(error.message || "")
+        ? "We just sent one. Please wait a minute before asking again."
+        : `We couldn't send a new link just now. Email ${SUPPORT_EMAIL} and we'll confirm your account by hand.`;
+    }
+  });
 }
 
 function renderForgot(notice = "", kind = "ok") {
@@ -317,6 +432,7 @@ async function onRegister(event) {
   if (problem) return showMsg(form, problem);
 
   setBusy(form, true);
+  funnel("register_submit");
   try {
     const result = await api(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, {
       method: "POST",
@@ -325,14 +441,17 @@ async function onRegister(event) {
     if (!result?.access_token) {
       setBusy(form, false);
       const pc = v.passcode ? " If you have a collaborator passcode, you'll enter it after confirming." : "";
-      renderGate("signin", `Almost there. We sent a confirmation link to ${v.email}. Click it to open the results. Not in your inbox? Check your Updates or Spam folder. Already have an account with this email? Then no new email is sent: sign in below, or use "Forgot your password?".${pc}`);
+      funnel("confirm_pending_shown", { outcome: "shown" });
+      renderGate("signin", `Almost there. We sent a confirmation link to ${v.email}. Click it to open the results. Already have an account with this email? Then no new email is sent: sign in below, or use "Forgot your password?".${pc}`, "ok", v.email);
       return;
     }
     saveSession(result);
     const reg = await register(v);
+    if (reg?.passcode && !reg.passcode.ok) funnel("passcode_error", { outcome: "error", code: "register" });
     await enter(reg?.passcode && !reg.passcode.ok ? `${reg.passcode.message} ${checkoutOn() ? `Email ${SUPPORT_EMAIL} and we'll sort it out.` : "You can try another passcode below."}` : "");
   } catch (error) {
     setBusy(form, false);
+    funnel("register_error", { outcome: "error", code: errorCode(error) });
     showMsg(form, friendlyError(error));
   }
 }
@@ -343,6 +462,7 @@ async function onSignIn(event) {
   const v = readForm(form);
   if (!v.email || !v.password) return showMsg(form, "Enter your email and password.");
   setBusy(form, true);
+  funnel("login_submit");
   try {
     const session = await api("/auth/v1/token?grant_type=password", { method: "POST", body: { email: v.email, password: v.password } });
     saveSession(session);
@@ -350,6 +470,10 @@ async function onSignIn(event) {
     logEvent("login");
   } catch (error) {
     setBusy(form, false);
+    funnel("login_error", { outcome: "error", code: errorCode(error) });
+    if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message || "")) {
+      return renderGate("signin", friendlyError(error), "error", v.email);
+    }
     showMsg(form, friendlyError(error));
   }
 }
@@ -411,6 +535,7 @@ async function onRedeem(event) {
     const result = await api("/rest/v1/rpc/results_redeem_passcode", { method: "POST", token: await token(), body: { p_code: v.passcode } });
     if (result?.ok) return enter();
     setBusy(form, false);
+    funnel("passcode_error", { outcome: "error", code: "redeem" });
     showMsg(form, result?.message || "That passcode is not valid.");
   } catch (error) {
     setBusy(form, false);
@@ -655,11 +780,14 @@ async function onBuy(event) {
     });
     const data = await response.json().catch(() => ({}));
     if (response.ok && data.url) {
+      funnel("checkout_start", { outcome: "ok", detail: v.code ? "with_code" : "" });
       location.assign(data.url);
       return;
     }
+    funnel("checkout_start", { outcome: "error", code: data.error || `http_${response.status}` });
     showMsg(form, BUY_ERRORS[data.error] || `Checkout couldn't start. Please try again, or email ${SUPPORT_EMAIL}.`);
   } catch (error) {
+    funnel("checkout_start", { outcome: "error", code: errorCode(error) });
     showMsg(form, friendlyError(error));
   }
   setBusy(form, false);
@@ -671,6 +799,7 @@ async function afterCheckout() {
   const result = q.get("checkout");
   if (!result) return "";
   history.replaceState(null, "", RETURN_URL);
+  funnel(result === "cancel" ? "checkout_return_cancel" : "checkout_return_success", { outcome: "ok" });
   if (result === "cancel") return "Checkout canceled. Nothing was charged.";
   app.innerHTML = `<div class="gate-shell"><section class="gate-card">${brandBlock()}<h1>Payment received</h1><p class="gate-loading">Unlocking your full report…</p></section></div>`;
   const started = Date.now();
