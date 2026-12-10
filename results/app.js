@@ -520,7 +520,8 @@ async function register(profile) {
       p_organization: profile.organization || null,
       p_member_type: profile.member_type,
       p_passcode: profile.passcode || null,
-      p_signup_ref: storedRef()
+      p_signup_ref: storedRef(),
+      p_signup_ref_last: storedLastRef()
     }
   });
 }
@@ -650,14 +651,22 @@ async function onRedeem(event) {
 // Where a visitor came from (e.g. watchtoksurvey.com/results/?ref=windup on the brand card).
 // Kept on the device as first touch, so it survives the email-confirmation round trip.
 const REF_KEY = "watchtok-results-ref";
+const REF_LAST_KEY = "watchtok-results-ref-last";
+const INTERNAL_REFS = ["home", "findings"];
+// First ref is never overwritten; the last ref is the most recent outside ref (see src/ref.js).
 function captureRef() {
   try {
     const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().trim();
-    if (/^[a-z0-9-]{1,32}$/.test(ref) && !localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
+    if (!/^[a-z0-9-]{1,32}$/.test(ref)) return;
+    if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
+    if (!(INTERNAL_REFS.includes(ref) && localStorage.getItem(REF_LAST_KEY))) localStorage.setItem(REF_LAST_KEY, ref);
   } catch { /* storage blocked: source just isn't recorded */ }
 }
 function storedRef() {
   try { return localStorage.getItem(REF_KEY) || null; } catch { return null; }
+}
+function storedLastRef() {
+  try { return localStorage.getItem(REF_LAST_KEY) || null; } catch { return null; }
 }
 
 async function loadAccessRequest() {

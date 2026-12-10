@@ -136,7 +136,7 @@ begin
     subject := 'Why Instagram tactics don''t work on WatchTok';
     html := public.wt_email_html('One founder nearly quit. Then he showed up.', 'Why Instagram tactics don''t work on WatchTok',
       v_hi || v_p || 'Most watch brands treat TikTok like Instagram: post the professional photos and wait. On WatchTok that barely registers. Only 0.7% of the community say a big following raises their confidence in a creator. What moves them is people they <strong>trust</strong>.</p>'
-      || v_p || 'Before TikTok, one Microbrand founder had a month with negative sales and thought about quitting. This year he''s on pace for about 190 watches a month. He didn''t buy ads. He answered questions, put watches in the right hands, and let the community carry the brand.</p>'
+      || v_p || 'Before TikTok, one Microbrand founder had a month with negative sales and seriously thought about shutting down his watch brand. This year he''s on pace for about 190 watches a month. He didn''t buy ads. He answered questions, put watches in the right hands, and let the community carry the brand.</p>'
       || v_p || 'Your preview shows how that loop works.</p>',
       'See how WatchTok works →', u || '?ref=nurture2#community', v_sig || v_unsub);
   elsif p_step = 3 then
@@ -258,3 +258,13 @@ select cron.schedule('watchtok-nurture', '*/15 * * * *', 'select public.results_
 alter table public.nurture_settings add column if not exists backfill_start timestamptz;
 -- (results_nurture_due() redefined to use coalesce(backfill_start, enroll_from) as the backfill start and the
 --  backfilled first-email due time; see the live definition in the database.)
+
+-- 029d (applied Dec 10): last-touch source + Email 2 wording.
+alter table public.results_members
+  add column if not exists signup_ref_last text check (signup_ref_last ~ '^[a-z0-9-]{1,32}$');
+-- results_register(p_full_name, p_organization, p_member_type, p_passcode, p_signup_ref, p_signup_ref_last):
+--   signup_ref = first ref this device arrived with; signup_ref_last = the most recent outside ref (the visit that
+--   led to sign-up; the site's own home/findings tags don't overwrite an outside ref). Both set once, at sign-up.
+--   Live definition in the database; replaces the 5-argument version above.
+-- Reporting: select coalesce(signup_ref,'(none)') first_ref, coalesce(signup_ref_last,'(none)') last_ref, count(*)
+--   from public.results_members group by 1,2 order by 3 desc;
