@@ -172,3 +172,7 @@ nav.top a.locked::after { content: " 🔒"; font-size: .7rem; }
 .resend-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e6dcc8; }
 .resend-box .gate-fine { margin: 6px 0; }
 .resend-box .gate-btn:disabled { opacity: .6; cursor: default; }
+/* Sign-up form (Dec 10): access code tucked behind a link */
+.gate-form .code-details > summary { cursor: pointer; width: max-content; font: 600 .82rem 'Public Sans', system-ui, sans-serif; color: #1B2A4A; text-decoration: underline; text-underline-offset: 3px; padding: 2px 0; }
+.gate-form .code-details[open] > summary { margin-bottom: 8px; }
+.gate-shell [hidden] { display: none !important; }

@@ -249,3 +249,21 @@ body.video-open { overflow: hidden; }
 .brand-cta-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .brand-cta-list li { position: relative; padding-left: 26px; color: #d7dbe3; font-size: clamp(1rem, 2vw, 1.1rem); }
 .brand-cta-list li::before { content: "✓"; position: absolute; left: 0; color: #d8ad55; font-weight: 900; }
+
+/* Homepage brand hero (Dec 10 funnel): the brand pitch leads; the 2027 survey note sits below */
+.brand-hero { background: var(--ink); color: #f5f0e6; }
+.brand-hero .eyebrow { color: #d8ad55; }
+.brand-hero h1 { color: #fff; }
+.brand-hero .lede { color: #d7dbe3; }
+.hero-checks { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; max-width: 700px; }
+.hero-checks li { position: relative; padding-left: 28px; color: #e6e8ee; font-size: clamp(1rem, 2vw, 1.12rem); }
+.hero-checks li::before { content: "✓"; position: absolute; left: 0; color: #d8ad55; font-weight: 900; }
+.hero-actions { margin-top: 26px; }
+.brand-hero .notice { margin-top: 28px; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); color: #c9ced8; }
+.brand-hero .notice strong { color: #fff; }
+.survey-2027 { padding-top: clamp(24px, 4vw, 38px); border-top: 1px solid var(--line); }
+.survey-2027 h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); }
+.survey-2027 > p { max-width: 700px; margin: 10px 0 0; color: var(--ink-soft); }
+.survey-2027 .contact-form { margin-top: 18px; padding-top: 18px; }
+.contact-form h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.2rem; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
