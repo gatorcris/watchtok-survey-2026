@@ -156,7 +156,7 @@ begin
     html := public.wt_email_html('Where are you starting on WatchTok?', 'Where are you starting?',
       v_hi || v_p || 'I''m Cris. I spend a lot of my time on WatchTok, and I ran this research because I kept seeing small brands do well there that were invisible on Instagram.</p>'
       || v_p || 'Most brands I talk to are in one of three places: not on TikTok yet, posting but not getting through, or already in the conversation and ready to widen it. The full report has a first-30-days plan for each.</p>'
-      || v_p || 'It''s $1,299 for 12 months, about the price of two watches. Every purchase includes a free 30-minute walkthrough with me, so we can apply it to your brand.</p>',
+      || v_p || 'It''s $1,299 for 12 months, about the price of two watches.</p>',
       'Get the full report →', u || '?buy=1&ref=nurture4',
       v_p || 'If you have a question first, just reply. It comes straight to me.</p>' || v_sig || v_unsub);
   end if;
@@ -186,7 +186,12 @@ language sql stable security definer set search_path = '' as $$
     select m.*, case
       when m.last_step is not null then m.last_step + 1
       when m.created_at < s.enroll_from and not s.test_only then s.backfill_at_step
-      else 1 end as next_step
+      else 1 end as next_step,
+      -- Day 0 for the schedule. Backfilled accounts (registered before enroll_from) are shifted so their first
+      -- email (backfill_at_step) lands on the start date and later ones keep the same gaps (Email 2 → +4 → +10 days).
+      case when m.created_at < s.enroll_from and not s.test_only and s.backfill_at_step is not null
+           then s.enroll_from - (array[0,2,6,12])[s.backfill_at_step] * s.gap
+           else greatest(m.created_at, s.enroll_from) end as base_at
     from m, s
   )
   select n.user_id, n.email, n.full_name, n.organization, n.unsub_token, n.next_step, s.test_only
@@ -195,9 +200,9 @@ language sql stable security definer set search_path = '' as $$
     and now() >= case
       when n.last_step is null then greatest(n.created_at, s.enroll_from)   -- first email: right away
       when s.gap >= interval '1 day' then
-        ((date_trunc('day', greatest(n.created_at, s.enroll_from) at time zone 'America/New_York')
+        ((date_trunc('day', n.base_at at time zone 'America/New_York')
           + (array[0,2,6,12])[n.next_step] * s.gap + interval '10 hours') at time zone 'America/New_York')
-      else greatest(n.created_at, s.enroll_from) + (array[0,2,6,12])[n.next_step] * s.gap
+      else n.base_at + (array[0,2,6,12])[n.next_step] * s.gap
     end
     -- never two emails to one person within half a gap (covers backfill and catch-up)
     and (n.last_sent is null or now() >= n.last_sent + s.gap / 2);

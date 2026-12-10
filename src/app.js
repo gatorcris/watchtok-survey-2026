@@ -348,10 +348,10 @@ function renderClosed() {
       <section class="panel welcome-panel brand-hero" aria-labelledby="hero-title">
         <p class="eyebrow">For watch brands</p>
         <h1 id="hero-title">TikTok isn't another Instagram.</h1>
-        <p class="lede">On WatchTok, the watch community on TikTok, buyers trust each other, not ads, and they buy from small brands. The 2026 WatchTok Report shows who they are and how to reach them.</p>
+        <p class="lede">On WatchTok, the watch community on TikTok, buyers trust each other, not ads. They love buying watches from small Independents and Microbrands. The 2026 WatchTok Report shows exactly who they are and how to get them looking at your watches right away.</p>
         <ul class="hero-checks">
           <li>Why WatchTok is a community, not an ad channel</li>
-          <li>What they buy: the Core alone buys about 155,000 watches a year (estimate)</li>
+          <li>What they buy: the Core alone buys about 155,000 watches a year</li>
           <li>A step-by-step playbook, from first post to weekly scorecard</li>
         </ul>
         <div class="brand-cta-actions hero-actions">
