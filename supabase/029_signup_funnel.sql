@@ -135,7 +135,7 @@ begin
   elsif p_step = 2 then
     subject := 'Why Instagram tactics don''t work on WatchTok';
     html := public.wt_email_html('One founder nearly quit. Then he showed up.', 'Why Instagram tactics don''t work on WatchTok',
-      v_hi || v_p || 'Most watch brands treat TikTok like Instagram: post the best photos and wait. On WatchTok that barely registers. Only 0.7% of the community say a big following raises their confidence in a creator. What moves them is people they trust.</p>'
+      v_hi || v_p || 'Most watch brands treat TikTok like Instagram: post the professional photos and wait. On WatchTok that barely registers. Only 0.7% of the community say a big following raises their confidence in a creator. What moves them is people they <strong>trust</strong>.</p>'
       || v_p || 'Before TikTok, one Microbrand founder had a month with negative sales and thought about quitting. This year he''s on pace for about 190 watches a month. He didn''t buy ads. He answered questions, put watches in the right hands, and let the community carry the brand.</p>'
       || v_p || 'Your preview shows how that loop works.</p>',
       'See how WatchTok works →', u || '?ref=nurture2#community', v_sig || v_unsub);
@@ -144,12 +144,12 @@ begin
     html := public.wt_email_html('Each one needs a different first move.', 'The four buyers on WatchTok',
       v_hi || v_p || 'Four kinds of buyers make up WatchTok:</p>'
       || '<ul style="margin:0 0 12px;padding-left:20px">'
-      || '<li style="margin:0 0 6px"><strong>The Brand Backer</strong> lives in the community, preorders from founders they know and tries new brands.</li>'
+      || '<li style="margin:0 0 6px"><strong>The Brand Backer</strong> lives in the community, happily pre-orders from founders they trust and loves trying new brands.</li>'
       || '<li style="margin:0 0 6px"><strong>The Studious Shopper</strong> does the homework, then buys what they love.</li>'
-      || '<li style="margin:0 0 6px"><strong>The Incognito Influencer</strong> is quiet online, trusted by friends and buys higher-priced pieces.</li>'
-      || '<li style="margin:0 0 6px"><strong>The Content Catalyst</strong> posts for the love of it and buys proven watches after hands-on reviews.</li></ul>'
+      || '<li style="margin:0 0 6px"><strong>The Incognito Influencer</strong> is quiet online, but the people around them listen. Tends to buy higher-priced pieces.</li>'
+      || '<li style="margin:0 0 6px"><strong>The Content Catalyst</strong> posts for the love of it and craves hands-on reviews.</li></ul>'
       || v_p || 'And one hidden group decides what the others buy. They aren''t the biggest accounts.</p>'
-      || v_p || 'The full report shows what each one spends, what they buy, how to win them over, and how to find the hidden group.</p>',
+      || v_p || 'The full report shows what each Persona spends a year, what they buy, how to win them over, and how to find the hidden group.</p>',
       'See the full report →', u || '?buy=1&ref=nurture3', v_sig || v_unsub);
   elsif p_step = 4 then
     subject := 'A question about ' || coalesce(nullif(btrim(p_brand), ''), 'your brand');
