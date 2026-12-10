@@ -10,6 +10,9 @@ do $$ declare d text; begin
   execute d;
 end $$;
 
+-- New sign-ups from now on get Email 1 right away. The existing preview accounts get Email 2 at 10am ET the next
+-- morning (not the moment this runs), then Email 3 and 4 four and ten days later.
 update public.nurture_settings
    set enroll_from = now(), backfill_at_step = 2, test_only = false, test_emails = '{}', gap = '1 day',
+       backfill_start = ((date_trunc('day', now() at time zone 'America/New_York') + interval '1 day 10 hours') at time zone 'America/New_York'),
        enabled = true, updated_at = now();

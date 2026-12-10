@@ -251,3 +251,10 @@ select cron.schedule('watchtok-nurture', '*/15 * * * *', 'select public.results_
 -- Reporting (SQL Editor / daily report):
 --   select step, count(*) filter (where not test) real, count(*) filter (where test) test from public.nurture_sends group by 1 order by 1;
 --   select signup_ref, count(*) from public.results_members where signup_ref is not null group by 1 order by 2 desc;
+
+-- 029b (applied Dec 10): copy swap in results_nurture_email + backfill spacing (Email 2 on start, then +4 and +10 days).
+-- 029c (applied Dec 10): nurture_settings.backfill_start, so existing accounts start at a set time (10am ET next morning)
+--   instead of the moment sending is switched on. results_nurture_due() as live:
+alter table public.nurture_settings add column if not exists backfill_start timestamptz;
+-- (results_nurture_due() redefined to use coalesce(backfill_start, enroll_from) as the backfill start and the
+--  backfilled first-email due time; see the live definition in the database.)
