@@ -11,6 +11,7 @@ Disallow: /scripts/
 Disallow: /src/
 Disallow: /build/
 Disallow: /confirm.html
+Disallow: /unsubscribe.html
 Disallow: /*.pdf$
 Disallow: /*.md$
 Disallow: /package.json

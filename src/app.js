@@ -18,6 +18,9 @@ import {
 import { loadLocalState, saveLocalState } from "./storage.js";
 import { ensureAnonymousSession, loadRemoteResponse, saveRemoteResponse, submitContactOptIn } from "./supabase.js";
 import { classifySyncFailure, createRecoverySnapshot, createSerialQueue } from "./reliability.js";
+import { captureRef, carryRef } from "./ref.js";
+
+captureRef();
 
 const app = document.querySelector("#app");
 const query = new URLSearchParams(window.location.search);
@@ -328,7 +331,7 @@ function renderClosed() {
   const formMarkup = saved
     ? `<p class="contact-status" role="status">${escapeHtml(state.contactStatus)}</p>`
     : `<form class="contact-form" data-closed-form novalidate>
-        <h2>Hear when 2027 opens</h2>
+        <h3>Hear when 2027 opens</h3>
         <p>Leave your email and we'll let you know when the 2027 survey opens. We only use it for WatchTok survey news. It is never shared with brands or creators.</p>
         <label class="email-label">Email address
           <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
@@ -342,31 +345,32 @@ function renderClosed() {
       </form>`;
   app.innerHTML = `
     <article class="survey-card">
-      <section class="panel welcome-panel">
-        <p class="eyebrow">Independent, creator-led research</p>
-        <h1>The 2026 WatchTok survey is closed.</h1>
-        <p class="lede">Thank you to everyone who took part. The 2027 survey is being planned.</p>
-        <aside class="brand-cta" aria-labelledby="brand-cta-title">
-          <p class="brand-cta-kicker">Run a watch brand?</p>
-          <h2 id="brand-cta-title">The 2026 WatchTok Report is out.</h2>
-          <ul class="brand-cta-list">
-            <li>What WatchTok is, and why it's a community, not an ad channel</li>
-            <li>What they buy: the core alone buys about 155,000 watches a year</li>
-            <li>A step-by-step playbook for reaching them, from first post to weekly scorecard</li>
-          </ul>
-          <div class="brand-cta-actions">
-            <a class="brand-cta-btn" href="results/?ref=home">See the free preview <span aria-hidden="true">→</span></a>
-            <button class="brand-cta-video" type="button" data-launch-video aria-haspopup="dialog">
-              <img src="assets/launch/cris-thumb.jpg" alt="" width="44" height="44">
-              <span><span aria-hidden="true">▶</span> Watch the 90-second overview</span>
-            </button>
-          </div>
-        </aside>
+      <section class="panel welcome-panel brand-hero" aria-labelledby="hero-title">
+        <p class="eyebrow">For watch brands</p>
+        <h1 id="hero-title">TikTok isn't another Instagram.</h1>
+        <p class="lede">On WatchTok, the watch community on TikTok, buyers trust each other, not ads, and they buy from small brands. The 2026 WatchTok Report shows who they are and how to reach them.</p>
+        <ul class="hero-checks">
+          <li>Why WatchTok is a community, not an ad channel</li>
+          <li>What they buy: the Core alone buys about 155,000 watches a year (estimate)</li>
+          <li>A step-by-step playbook, from first post to weekly scorecard</li>
+        </ul>
+        <div class="brand-cta-actions hero-actions">
+          <a class="brand-cta-btn" href="findings/?ref=home" data-ref-link>See what we found <span aria-hidden="true">→</span></a>
+          <button class="brand-cta-video" type="button" data-launch-video aria-haspopup="dialog">
+            <img src="assets/launch/cris-thumb.jpg" alt="" width="44" height="44">
+            <span><span aria-hidden="true">▶</span> Watch the 90-second overview</span>
+          </button>
+        </div>
         <div class="notice"><strong>Independent research.</strong> No watch brand has sponsored, commissioned, reviewed, or approved this survey.</div>
+      </section>
+      <section class="panel survey-2027" aria-labelledby="survey-2027-title">
+        <h2 id="survey-2027-title">The 2027 survey</h2>
+        <p>The 2026 survey is closed. Thank you to everyone who took part. The 2027 survey is being planned.</p>
         ${formMarkup}
         <p class="privacy-copy">To request deletion of your email, contact ${escapeHtml(SUPPORT_EMAIL)}. See our <a href="privacy.html">Privacy Statement</a>.</p>
       </section>
     </article>`;
+  carryRef(app);
 }
 
 function render() {

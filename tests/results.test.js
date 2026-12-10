@@ -175,3 +175,19 @@ test("Talk to Our Analysts: full-access only, emails the team, and falls back to
   const css = fs.readFileSync(new URL("../results/results.css", import.meta.url), "utf8");
   assert.match(css, /\.consult-msg/);
 });
+
+test("sign-up funnel: passwordless link, short form, first-touch ref saved (Dec 10)", () => {
+  const app = fs.readFileSync(new URL("../results/app.js", import.meta.url), "utf8");
+  const findings = fs.readFileSync(new URL("../findings/index.html", import.meta.url), "utf8");
+  const sql = fs.readFileSync(new URL("../supabase/029_signup_funnel.sql", import.meta.url), "utf8");
+  assert.match(app, /\/auth\/v1\/otp\?redirect_to=/, "email sign-in link missing");
+  assert.match(app, /\/auth\/v1\/verify/, "code entry missing");
+  assert.match(app, /Have an access code\?/, "access code link missing");
+  assert.doesNotMatch(app, /<select name="member_type"/, "the I am a… dropdown should be gone from sign-up");
+  assert.match(app, /p_signup_ref: storedRef\(\)/, "signup ref not sent");
+  assert.match(app, /grant_type=password/, "password sign-in must keep working for existing accounts");
+  assert.match(findings, /data-ref-link/);
+  assert.doesNotMatch(findings, /\d+(\.\d+)?% of (the )?(Brand Backer|Studious Shopper|Incognito Influencer|Content Catalyst)/i, "no Persona percentages on public pages");
+  assert.match(sql, /grant execute on function public\.results_unsubscribe\(uuid\) to anon/);
+  assert.match(sql, /enabled boolean not null default false/, "follow-up emails must ship switched off");
+});

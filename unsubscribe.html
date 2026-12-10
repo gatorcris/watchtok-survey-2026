@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Unsubscribe | WATCHTOK SURVEY</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="./" aria-label="WATCHTOK SURVEY home">
+          <img class="research-mark" src="assets/watchtok-research-mark.svg" alt="" width="42" height="42" />
+          <span>WATCHTOK SURVEY <small>INDEPENDENT ENTHUSIAST RESEARCH</small></span>
+        </a>
+      </header>
+      <main>
+        <article class="survey-card">
+          <section class="panel welcome-panel" id="unsub">
+            <p class="eyebrow">Email preferences</p>
+            <h1>Unsubscribe</h1>
+            <p class="lede">Stop the follow-up emails about the 2026 WatchTok Report? You'll still get emails you need for your account, such as sign-in links and receipts.</p>
+            <div class="actions"><span></span><button class="button button-primary" type="button" id="unsub-btn">Unsubscribe me</button></div>
+            <p class="contact-status" role="status" aria-live="polite" id="unsub-status"></p>
+          </section>
+        </article>
+      </main>
+    </div>
+    <script type="module">
+      import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPPORT_EMAIL } from "./src/config.js";
+      const token = new URLSearchParams(location.search).get("t") || "";
+      const btn = document.getElementById("unsub-btn");
+      const status = document.getElementById("unsub-status");
+      const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+      if (!valid) {
+        btn.hidden = true;
+        status.textContent = `This unsubscribe link is incomplete. Reply to any of our emails with "unsubscribe", or write to ${SUPPORT_EMAIL}.`;
+      }
+      // A click is required, so email link scanners can't unsubscribe anyone by opening the link.
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/results_unsubscribe`, {
+            method: "POST",
+            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_token: token })
+          });
+          const ok = r.ok && (await r.json()) === true;
+          btn.hidden = ok;
+          btn.disabled = false;
+          status.textContent = ok
+            ? "Done. You won't get any more follow-up emails from us."
+            : `We couldn't find that subscription. Write to ${SUPPORT_EMAIL} and we'll remove you by hand.`;
+        } catch {
+          btn.disabled = false;
+          status.textContent = `Something went wrong. Try again, or write to ${SUPPORT_EMAIL}.`;
+        }
+      });
+    </script>
+  </body>
+</html>

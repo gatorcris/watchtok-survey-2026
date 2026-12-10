@@ -8,7 +8,10 @@ const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
 test("2026 survey is closed on the public site", () => {
   assert.equal(SURVEY_CLOSED, true);
   assert.match(app, /const surveyClosed = SURVEY_CLOSED && !isTest;/);
-  assert.match(app, /The 2026 WatchTok survey is closed\./);
+  // Dec 10 funnel: the brand hero leads; the closed notice sits in the lower "2027 survey" section.
+  assert.match(app, /The 2026 survey is closed\. Thank you to everyone who took part\./);
+  assert.match(app, /TikTok isn't another Instagram\./);
+  assert.match(app, /href="findings\/\?ref=home"/);
 });
 
 test("closed page collects 2027 emails and never loads the survey", () => {

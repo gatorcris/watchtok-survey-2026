@@ -31,6 +31,10 @@ function friendlyError(error) {
   if (/already registered|already been registered/i.test(msg)) return "An account with that email already exists. Try signing in.";
   if (/password should be at least/i.test(msg)) return "Please use a password of at least 10 characters.";
   if (/email not confirmed/i.test(msg)) return "Please confirm your email first, then sign in. Use the button below if you need a new link.";
+  if (/token has expired or is invalid|otp.*(expired|invalid)/i.test(msg)) return "That code is wrong or has expired. Use the code in the newest email, or resend it.";
+  if (/signups? not allowed/i.test(msg)) return "We don't have an account for that email yet. Choose \u201cNew here\u201d to open the free preview.";
+  const wait = msg.match(/after (\d+) seconds/i);
+  if (wait) return `For security, please wait ${wait[1]} seconds before asking for another email.`;
   if (/rate limit/i.test(msg)) return "Too many attempts. Please wait a few minutes and try again.";
   if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection and try again.";
   return msg;
@@ -138,6 +142,7 @@ function logEvent(event, detail = null) {
 // Anonymous steps (supabase/027 site_funnel_events): a random per-tab id, the page, the step,
 // and the server's error code only. Never emails, names or anything typed into a form.
 const JUNK_HINT = "Not in your inbox? Check Junk / Other. Outlook and Hotmail sometimes file us there.";
+const JUNK_LINK_HINT = "Check Junk or Promotions (Outlook and Hotmail sometimes file us there), or resend below.";
 const FUNNEL_SID_KEY = "watchtok-funnel-sid";
 function funnelSession() {
   try {
@@ -205,11 +210,6 @@ function brandBlock() {
   return `<div class="gate-brand"><img src="../assets/watchtok-research-mark.svg" alt="" /> WATCHTOK SURVEY · RESULTS</div>`;
 }
 
-function memberTypeOptions(selected = "") {
-  return `<option value="" disabled ${selected ? "" : "selected"}>Choose one</option>` +
-    MEMBER_TYPES.map(([v, l]) => `<option value="${v}" ${v === selected ? "selected" : ""}>${esc(l)}</option>`).join("");
-}
-
 function setBusy(form, busy) {
   form.querySelectorAll("button, input, select").forEach((el) => { el.disabled = busy; });
 }
@@ -229,6 +229,19 @@ function showMsg(form, text, kind = "error") {
   if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
+// Access codes typed before the email round trip wait on this device until the first sign-in.
+const PENDING_CODE_KEY = "watchtok-pending-passcode";
+function setPendingCode(code) { try { if (code) localStorage.setItem(PENDING_CODE_KEY, code); } catch { /* ignore */ } }
+function pendingCode() { try { return localStorage.getItem(PENDING_CODE_KEY) || ""; } catch { return ""; } }
+function clearPendingCode() { try { localStorage.removeItem(PENDING_CODE_KEY); } catch { /* ignore */ } }
+
+function accessCodeField(value = "") {
+  return `<details class="code-details"${value ? " open" : ""}>
+    <summary>Have an access code?</summary>
+    <label>Access code <span class="hint">From your invitation. Discount codes go in the buy box after you sign in.</span><input name="passcode" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(value)}" /></label>
+  </details>`;
+}
+
 function renderGate(mode = "register", notice = "", kind = "ok", pendingEmail = "") {
   bar.hidden = true;
   document.querySelector(".reader-watermark")?.remove();
@@ -238,35 +251,42 @@ function renderGate(mode = "register", notice = "", kind = "ok", pendingEmail = 
     <div class="gate-shell">
       <section class="gate-card" aria-labelledby="gate-title">
         ${brandBlock()}
-        <h1 id="gate-title">The 2026 WatchTok Enthusiast Survey results</h1>
-        <p class="gate-sub">How WatchTok works, what the community spends, and a playbook for reaching it. Free registration unlocks the Preview.</p>
+        <h1 id="gate-title">${isRegister ? "Open the free preview" : "Sign in"}</h1>
+        <p class="gate-sub">${isRegister ? "See how WatchTok works and what the community spends. Free." : "We'll email you a sign-in link. No password needed."}</p>
         <div class="gate-tabs" role="tablist">
-          <button type="button" role="tab" data-mode="register" aria-selected="${isRegister}">Create account</button>
+          <button type="button" role="tab" data-mode="register" aria-selected="${isRegister}">New here</button>
           <button type="button" role="tab" data-mode="signin" aria-selected="${!isRegister}">Sign in</button>
         </div>
         ${isRegister ? `
         <form class="gate-form" id="register-form" novalidate>
           <label>Full name<input name="full_name" autocomplete="name" required maxlength="120" /></label>
-          <label>Email<input name="email" type="email" autocomplete="email" required /></label>
-          <label>Password <span class="hint">At least 10 characters</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
-          <label>Brand or organization <span class="hint">Optional</span><input name="organization" autocomplete="organization" maxlength="160" /></label>
-          <label>I am a…<select name="member_type" required>${memberTypeOptions()}</select></label>
-          <label>Access passcode <span class="hint">Only if we gave you one. Discount codes go in the buy box after you sign in.</span><input name="passcode" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
-          <button class="gate-btn" type="submit">Create account</button>
+          <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required /></label>
+          <label>Your watch brand <span class="hint">Optional</span><input name="organization" autocomplete="organization" maxlength="160" /></label>
+          ${accessCodeField()}
+          <button class="gate-btn" type="submit">Send my sign-in link</button>
         </form>` : `
         <form class="gate-form" id="signin-form" novalidate>
-          <label>Email<input name="email" type="email" autocomplete="email" required /></label>
-          <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
-          <button class="gate-btn" type="submit">Sign in</button>
+          <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required /></label>
+          <label class="pw-field" hidden>Password<input name="password" type="password" autocomplete="current-password" /></label>
+          <button class="gate-btn" type="submit" id="signin-btn">Email me a sign-in link</button>
         </form>
-        <p class="gate-fine"><a href="#" id="forgot-link">Forgot your password?</a></p>
+        <p class="gate-fine"><a href="#" id="pw-toggle">Use my password instead</a><span class="pw-only" hidden> · <a href="#" id="forgot-link">Forgot your password?</a></span></p>
         ${pendingEmail ? resendBlock(pendingEmail) : ""}`}
-        <p class="gate-fine">We use your details only to manage access to these results. Survey responses are shown only as anonymous totals. <a href="../privacy.html">Privacy Statement</a></p>
+        <p class="gate-fine">${isRegister ? "We use your details only to manage access to these results, plus a few short emails about the report. Unsubscribe anytime." : "We use your details only to manage access to these results. Survey responses are shown only as anonymous totals."} <a href="../privacy.html">Privacy Statement</a></p>
       </section>
     </div>`;
 
   app.querySelectorAll("[data-mode]").forEach((btn) => btn.addEventListener("click", () => renderGate(btn.dataset.mode)));
   app.querySelector("#forgot-link")?.addEventListener("click", (e) => { e.preventDefault(); renderGate("forgot"); });
+  app.querySelector("#pw-toggle")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const usePw = app.querySelector(".pw-field").hidden;
+    app.querySelector(".pw-field").hidden = !usePw;
+    app.querySelector(".pw-only").hidden = !usePw;
+    app.querySelector("#signin-btn").textContent = usePw ? "Sign in" : "Email me a sign-in link";
+    e.currentTarget.textContent = usePw ? "Email me a link instead" : "Use my password instead";
+    if (usePw) app.querySelector('input[name="password"]').focus();
+  });
   const form = app.querySelector("form");
   if (notice) showMsg(form, notice, kind);
   form.addEventListener("submit", isRegister ? onRegister : onSignIn);
@@ -274,8 +294,94 @@ function renderGate(mode = "register", notice = "", kind = "ok", pendingEmail = 
     const emailInput = form.querySelector('input[name="email"]');
     if (emailInput && !emailInput.value) emailInput.value = pendingEmail;
     wireResend(pendingEmail);
+    if (mode === "password") app.querySelector("#pw-toggle")?.click();
   }
   form.querySelector("input")?.focus();
+}
+
+// ------------------------------------------------------------------ email sign-in link + code
+// Passwordless: Supabase emails a one-time link (and the same code as digits). New people get the
+// branded "Confirm signup" email, returning people the "Magic Link" email; both open this page signed in.
+const LINK_KEY = "watchtok-link-at";
+const LINK_WAIT = 60;
+function linkWaitLeft() {
+  try { return Math.max(0, LINK_WAIT - Math.floor((Date.now() - Number(sessionStorage.getItem(LINK_KEY) || 0)) / 1000)); } catch { return 0; }
+}
+
+async function sendLink(email, { create = false, data = null } = {}) {
+  const body = { email, create_user: create };
+  if (data) body.data = data;
+  await api(`/auth/v1/otp?redirect_to=${encodeURIComponent(returnUrl())}`, { method: "POST", body });
+  try { sessionStorage.setItem(LINK_KEY, String(Date.now())); } catch { /* ignore */ }
+}
+
+function renderLinkSent(email, opts = {}, notice = "", kind = "ok") {
+  bar.hidden = true;
+  app.innerHTML = `
+    <div class="gate-shell">
+      <section class="gate-card" aria-labelledby="gate-title">
+        ${brandBlock()}
+        <h1 id="gate-title">Check your email.</h1>
+        <p class="gate-sub">We sent a sign-in link to <strong>${esc(email)}</strong>. It can take a minute. Not there? ${esc(JUNK_LINK_HINT)}</p>
+        <form class="gate-form" id="code-form" novalidate>
+          <label>Or type the code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" /></label>
+          <button class="gate-btn" type="submit">Sign in with the code</button>
+        </form>
+        <p class="gate-fine"><button class="gate-btn secondary" type="button" id="link-resend">Resend the email</button></p>
+        <p class="gate-fine resend-note" role="status" aria-live="polite"></p>
+        <p class="gate-fine"><a href="#" id="link-back">Use a different email</a></p>
+      </section>
+    </div>`;
+  const form = app.querySelector("#code-form");
+  if (notice) showMsg(form, notice, kind);
+  form.addEventListener("submit", (e) => onVerifyCode(e, email));
+  app.querySelector("#link-back").addEventListener("click", (e) => { e.preventDefault(); renderGate(opts.create ? "register" : "signin"); });
+  const btn = app.querySelector("#link-resend");
+  const note = app.querySelector(".resend-note");
+  let timer = null;
+  const tick = () => {
+    const left = linkWaitLeft();
+    btn.disabled = left > 0;
+    btn.textContent = left > 0 ? `Resend in ${left}s` : "Resend the email";
+    if (left <= 0 && timer) { clearInterval(timer); timer = null; }
+  };
+  const startTimer = () => { tick(); if (!timer) timer = setInterval(tick, 1000); };
+  startTimer();
+  btn.addEventListener("click", async () => {
+    if (linkWaitLeft() > 0) return;
+    try {
+      await sendLink(email, opts);
+      startTimer();
+      funnel("resend_confirm", { outcome: "ok" });
+      note.textContent = `A new email is on its way to ${email}. Use the newest one.`;
+    } catch (error) {
+      funnel("resend_confirm", { outcome: "error", code: errorCode(error) });
+      note.textContent = /rate limit|seconds/i.test(error.message || "")
+        ? "We just sent one. Please wait a minute before asking again."
+        : `We couldn't send a new email just now. Write to ${SUPPORT_EMAIL} and we'll sort it out.`;
+    }
+  });
+  form.querySelector("input")?.focus();
+}
+
+async function onVerifyCode(event, email) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const code = readForm(form).code.replace(/\D/g, "");
+  if (code.length < 6) return showMsg(form, "Enter the code from the email (numbers only).");
+  setBusy(form, true);
+  funnel("login_submit", { detail: "code" });
+  try {
+    const session = await api("/auth/v1/verify", { method: "POST", body: { type: "email", email, token: code } });
+    if (!session?.access_token) throw new Error("Token has expired or is invalid");
+    saveSession(session);
+    await enter();
+    logEvent("login");
+  } catch (error) {
+    setBusy(form, false);
+    funnel("login_error", { outcome: "error", code: errorCode(error) || "otp" });
+    showMsg(form, friendlyError(error));
+  }
 }
 
 // ------------------------------------------------------------------ resend confirmation
@@ -375,9 +481,9 @@ function renderProfileForm(notice = "") {
         <p class="gate-sub">A few details before we open the results.</p>
         <form class="gate-form" id="profile-form" novalidate>
           <label>Full name<input name="full_name" autocomplete="name" required maxlength="120" value="${esc(meta.full_name)}" /></label>
-          <label>Brand or organization <span class="hint">Optional</span><input name="organization" maxlength="160" value="${esc(meta.organization)}" /></label>
-          <label>I am a…<select name="member_type" required>${memberTypeOptions(meta.member_type || "")}</select></label>
-          <label>Access passcode <span class="hint">Only if we gave you one. Discount codes go in the buy box after you sign in.</span><input name="passcode" autocomplete="off" spellcheck="false" /></label>
+          <label>Your watch brand <span class="hint">Optional</span><input name="organization" maxlength="160" value="${esc(meta.organization)}" /></label>
+          <input type="hidden" name="member_type" value="${esc(MEMBER_TYPES.some(([v]) => v === meta.member_type) ? meta.member_type : "brand")}" />
+          ${accessCodeField(pendingCode())}
           <button class="gate-btn" type="submit">Continue</button>
           <button class="gate-btn secondary" type="button" id="profile-signout">Sign out</button>
         </form>
@@ -413,14 +519,14 @@ async function register(profile) {
       p_full_name: profile.full_name,
       p_organization: profile.organization || null,
       p_member_type: profile.member_type,
-      p_passcode: profile.passcode || null
+      p_passcode: profile.passcode || null,
+      p_signup_ref: storedRef()
     }
   });
 }
 
 function missingProfileField(v) {
   if (!v.full_name) return "Please enter your name.";
-  if (!v.member_type) return "Please choose what best describes you.";
   return "";
 }
 
@@ -428,27 +534,17 @@ async function onRegister(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const v = readForm(form);
-  const problem = missingProfileField(v) || (!/^\S+@\S+\.\S+$/.test(v.email) ? "Please enter a valid email." : "") || (v.password.length < 10 ? "Please use a password of at least 10 characters." : "");
+  const problem = missingProfileField(v) || (!/^\S+@\S+\.\S+$/.test(v.email) ? "Please enter a valid email." : "");
   if (problem) return showMsg(form, problem);
 
   setBusy(form, true);
   funnel("register_submit");
+  const opts = { create: true, data: { full_name: v.full_name, organization: v.organization, member_type: "brand" } };
   try {
-    const result = await api(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, {
-      method: "POST",
-      body: { email: v.email, password: v.password, data: { full_name: v.full_name, organization: v.organization, member_type: v.member_type } }
-    });
-    if (!result?.access_token) {
-      setBusy(form, false);
-      const pc = v.passcode ? " If you have a collaborator passcode, you'll enter it after confirming." : "";
-      funnel("confirm_pending_shown", { outcome: "shown" });
-      renderGate("signin", `Almost there. We sent a confirmation link to ${v.email}. Click it to open the results. Already have an account with this email? Then no new email is sent: sign in below, or use "Forgot your password?".${pc}`, "ok", v.email);
-      return;
-    }
-    saveSession(result);
-    const reg = await register(v);
-    if (reg?.passcode && !reg.passcode.ok) funnel("passcode_error", { outcome: "error", code: "register" });
-    await enter(reg?.passcode && !reg.passcode.ok ? `${reg.passcode.message} ${checkoutOn() ? `Email ${SUPPORT_EMAIL} and we'll sort it out.` : "You can try another passcode below."}` : "");
+    setPendingCode(v.passcode);
+    await sendLink(v.email, opts);
+    funnel("confirm_pending_shown", { outcome: "shown" });
+    renderLinkSent(v.email, opts);
   } catch (error) {
     setBusy(form, false);
     funnel("register_error", { outcome: "error", code: errorCode(error) });
@@ -460,10 +556,17 @@ async function onSignIn(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const v = readForm(form);
-  if (!v.email || !v.password) return showMsg(form, "Enter your email and password.");
+  const usePassword = !form.querySelector(".pw-field").hidden;
+  if (!/^\S+@\S+\.\S+$/.test(v.email)) return showMsg(form, "Please enter a valid email.");
+  if (usePassword && !v.password) return showMsg(form, "Enter your password, or use the email link instead.");
   setBusy(form, true);
-  funnel("login_submit");
+  funnel("login_submit", { detail: usePassword ? "password" : "link" });
   try {
+    if (!usePassword) {
+      await sendLink(v.email, { create: false });
+      renderLinkSent(v.email, { create: false });
+      return;
+    }
     const session = await api("/auth/v1/token?grant_type=password", { method: "POST", body: { email: v.email, password: v.password } });
     saveSession(session);
     await enter();
@@ -472,7 +575,7 @@ async function onSignIn(event) {
     setBusy(form, false);
     funnel("login_error", { outcome: "error", code: errorCode(error) });
     if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message || "")) {
-      return renderGate("signin", friendlyError(error), "error", v.email);
+      return renderGate("password", friendlyError(error), "error", v.email);
     }
     showMsg(form, friendlyError(error));
   }
@@ -518,6 +621,7 @@ async function onProfile(event) {
   setBusy(form, true);
   try {
     const reg = await register(v);
+    clearPendingCode();
     await enter(reg?.passcode && !reg.passcode.ok ? reg.passcode.message : "");
   } catch (error) {
     setBusy(form, false);
@@ -863,13 +967,13 @@ function lockedPanel(toc, unlocked, request) {
             <p class="gate-fine">One tap. We'll contact you at <strong>${esc(email)}</strong>, no forms.</p>`}
           </div>`}
           <p class="gate-fine">Questions: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
-          ${checkoutOn() ? "" : `<details class="passcode-details">
-            <summary>Have a collaborator passcode?</summary>
+          <details class="passcode-details">
+            <summary>Have an access code?</summary>
             <form class="gate-form" id="redeem-form" novalidate>
               <label>Access code<input name="passcode" autocomplete="off" spellcheck="false" /></label>
               <button class="gate-btn secondary" type="submit">Use access code</button>
             </form>
-          </details>`}
+          </details>
         </div>
       </div>
     </section>`;
@@ -948,8 +1052,21 @@ async function enter(notice = "") {
   try {
     current.buyNotice = await afterCheckout();
     if (current.buyNotice === STOP) { current.buyNotice = ""; return; }
-    const member = await loadMember();
-    if (!member) return renderProfileForm(notice);
+    let member = await loadMember();
+    if (!member) {
+      // First sign-in from the emailed link: the name and brand typed at sign-up are on the account.
+      const meta = current.session?.user?.user_metadata || {};
+      if (!meta.full_name) return renderProfileForm(notice);
+      const reg = await register({ full_name: meta.full_name, organization: meta.organization || "",
+        member_type: MEMBER_TYPES.some(([v]) => v === meta.member_type) ? meta.member_type : "brand", passcode: pendingCode() });
+      clearPendingCode();
+      if (reg?.passcode && !reg.passcode.ok) {
+        funnel("passcode_error", { outcome: "error", code: "register" });
+        notice = `${reg.passcode.message} Email ${SUPPORT_EMAIL} and we'll sort it out.`;
+      }
+      member = await loadMember();
+      if (!member) return renderProfileForm(notice);
+    }
     await renderReport(notice);
   } catch (error) {
     if (/session has ended/i.test(error.message)) return renderGate("signin", "Please sign in again.");
@@ -971,7 +1088,7 @@ async function handleAuthRedirect() {
   if (p.get("error") || p.get("error_description")) {
     const expired = /expired|invalid/i.test(`${p.get("error_code")} ${p.get("error_description")}`);
     renderGate("signin", expired
-      ? "That link has expired or was already used. Sign in below, or use \"Forgot your password?\" to get a new link."
+      ? "That link has expired or was already used. Enter your email below and we'll send a new one."
       : (p.get("error_description") || "That link didn't work. Please sign in."), "error");
     return true;
   }
@@ -986,12 +1103,12 @@ async function handleAuthRedirect() {
   try {
     session.user = await api("/auth/v1/user", { token: session.access_token });
   } catch {
-    renderGate("signin", "That link didn't work. Please sign in, or use \"Forgot your password?\" to get a new link.", "error");
+    renderGate("signin", "That link didn't work. Enter your email below and we'll send a new one.", "error");
     return true;
   }
   saveSession(session);
   if (p.get("type") === "recovery") renderNewPassword();
-  else await enter();
+  else { await enter(); if (p.get("type") === "magiclink") logEvent("login"); }
   return true;
 }
 
@@ -1005,6 +1122,6 @@ async function handleAuthRedirect() {
   if (session) return enter();
   const q = new URLSearchParams(location.search);
   if (q.has("checkout")) return renderGate("signin", "Sign in with the email you used at checkout to open your report.");
-  if (q.get("buy") === "1") return renderGate("signin", "Already registered? Sign in below. New here? Choose Create account.");
+  if (q.get("buy") === "1") return renderGate("signin", "Already registered? Sign in below. First time? Choose \u201cNew here\u201d.");
   renderGate("register");
 })();
