@@ -184,7 +184,8 @@ test("sign-up funnel: passwordless link, short form, first-touch ref saved (Dec 
   assert.match(app, /\/auth\/v1\/verify/, "code entry missing");
   assert.match(app, /Have an access code\?/, "access code link missing");
   assert.doesNotMatch(app, /<select name="member_type"/, "the I am a… dropdown should be gone from sign-up");
-  assert.match(app, /p_signup_ref: storedRef\(\),\s*p_signup_ref_last: storedLastRef\(\)/, "signup ref not sent");
+  assert.match(app, /p_signup_ref: profile\.signup_ref \|\| storedRef\(\)/, "signup ref not sent");
+  assert.match(app, /signup_ref: storedRef\(\), signup_ref_last: storedLastRef\(\)/, "refs must travel with the sign-up (other browser or device)");
   assert.match(app, /grant_type=password/, "password sign-in must keep working for existing accounts");
   assert.match(findings, /data-ref-link/);
   assert.doesNotMatch(findings, /\d+(\.\d+)?% of (the )?(Brand Backer|Studious Shopper|Incognito Influencer|Content Catalyst)/i, "no Persona percentages on public pages");

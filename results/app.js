@@ -520,8 +520,8 @@ async function register(profile) {
       p_organization: profile.organization || null,
       p_member_type: profile.member_type,
       p_passcode: profile.passcode || null,
-      p_signup_ref: storedRef(),
-      p_signup_ref_last: storedLastRef()
+      p_signup_ref: profile.signup_ref || storedRef(),
+      p_signup_ref_last: profile.signup_ref_last || storedLastRef()
     }
   });
 }
@@ -540,7 +540,10 @@ async function onRegister(event) {
 
   setBusy(form, true);
   funnel("register_submit");
-  const opts = { create: true, data: { full_name: v.full_name, organization: v.organization, member_type: "brand" } };
+  // The source tags travel with the sign-up (account details), so they survive the email link opening
+  // in a different browser or device, where this device's stored tags aren't available.
+  const opts = { create: true, data: { full_name: v.full_name, organization: v.organization, member_type: "brand",
+    signup_ref: storedRef(), signup_ref_last: storedLastRef() } };
   try {
     setPendingCode(v.passcode);
     await sendLink(v.email, opts);
@@ -1067,6 +1070,7 @@ async function enter(notice = "") {
       const meta = current.session?.user?.user_metadata || {};
       if (!meta.full_name) return renderProfileForm(notice);
       const reg = await register({ full_name: meta.full_name, organization: meta.organization || "",
+        signup_ref: meta.signup_ref || null, signup_ref_last: meta.signup_ref_last || null,
         member_type: MEMBER_TYPES.some(([v]) => v === meta.member_type) ? meta.member_type : "brand", passcode: pendingCode() });
       clearPendingCode();
       if (reg?.passcode && !reg.passcode.ok) {
