@@ -17,7 +17,7 @@ export const CHECKOUT_LIVE = true;
 export const TERMS_VERSION = "2026-11-25";
 
 export const PRIVACY_VERSION = "V9-final-candidate";
-export const SUPPORT_EMAIL = "watchtoksurvey@gmail.com";
+export const SUPPORT_EMAIL = "hello@watchtoksurvey.com";
 
 // Cookieless page analytics (Cloudflare Web Analytics JS beacon). Empty = off.
 // Paste the site token from the Cloudflare dashboard (Web Analytics > Add a site) to turn it on,
