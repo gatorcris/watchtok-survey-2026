@@ -7,7 +7,8 @@ test("V9 uses the approved welcome wording and public survey email", async () =>
   const config = await readFile(new URL("../src/config.js", import.meta.url), "utf8");
 
   assert.match(app, /After completion, you may separately provide an email to be involved in future surveys\./);
-  assert.match(config, /watchtoksurvey@gmail\.com/);
+  assert.match(config, /hello@watchtoksurvey\.com/);
+  assert.doesNotMatch(config, /watchtoksurvey@gmail\.com/);
   assert.doesNotMatch(config, /bjelajac\.cristopher@gmail\.com/);
 });
 
