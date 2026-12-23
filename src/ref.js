@@ -10,13 +10,23 @@ export const REF_LAST_KEY = "watchtok-results-ref-last";
 export const INTERNAL_REFS = ["home", "findings"];
 const VALID = /^[a-z0-9-]{1,32}$/;
 
+// `via` = the outside ref our own buttons carry forward (see carryRef). It is read before `ref`, so the
+// source survives a switch of browser between pages (e.g. Outlook for iOS opening the email link in its
+// built-in browser and the visitor continuing in Safari, which has separate storage).
+function saveRef(raw) {
+  const ref = (raw || "").toLowerCase().trim();
+  if (!VALID.test(ref)) return;
+  if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
+  const last = localStorage.getItem(REF_LAST_KEY);
+  if (!(INTERNAL_REFS.includes(ref) && last)) localStorage.setItem(REF_LAST_KEY, ref);
+}
+
 export function captureRef() {
   try {
-    const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().trim();
-    if (!VALID.test(ref)) return;
-    if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
-    const last = localStorage.getItem(REF_LAST_KEY);
-    if (!(INTERNAL_REFS.includes(ref) && last)) localStorage.setItem(REF_LAST_KEY, ref);
+    const q = new URLSearchParams(location.search);
+    const via = (q.get("via") || "").toLowerCase().trim();
+    if (!INTERNAL_REFS.includes(via)) saveRef(via);
+    saveRef(q.get("ref"));
   } catch { /* storage blocked: source just isn't recorded */ }
 }
 
@@ -27,5 +37,16 @@ export function storedLastRef() {
   try { const r = localStorage.getItem(REF_LAST_KEY); return r && VALID.test(r) ? r : null; } catch { return null; }
 }
 
-// Kept for pages that call it; links keep their own tags (storage carries the source).
-export function carryRef() {}
+// Our own buttons (data-ref-link) keep their own ref tag (home, findings) and also carry the visitor's
+// outside source as `via`, so it isn't lost if the next page opens in a different browser.
+export function carryRef(root = document) {
+  try {
+    const via = storedLastRef();
+    if (!via || INTERNAL_REFS.includes(via)) return;
+    for (const a of root.querySelectorAll("a[data-ref-link]")) {
+      const url = new URL(a.href); // resolved against <base> on /b/<batch>/ pages
+      url.searchParams.set("via", via);
+      a.setAttribute("href", url.pathname + url.search + url.hash);
+    }
+  } catch { /* leave links as they are */ }
+}

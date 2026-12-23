@@ -657,12 +657,20 @@ const REF_KEY = "watchtok-results-ref";
 const REF_LAST_KEY = "watchtok-results-ref-last";
 const INTERNAL_REFS = ["home", "findings"];
 // First ref is never overwritten; the last ref is the most recent outside ref (see src/ref.js).
+// `via` carries the outside source from /findings/ or /b/<batch>/ (see src/ref.js), so it survives a
+// switch of browser; it is saved before the page's own `ref` tag.
+function saveRef(raw) {
+  const ref = (raw || "").toLowerCase().trim();
+  if (!/^[a-z0-9-]{1,32}$/.test(ref)) return;
+  if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
+  if (!(INTERNAL_REFS.includes(ref) && localStorage.getItem(REF_LAST_KEY))) localStorage.setItem(REF_LAST_KEY, ref);
+}
 function captureRef() {
   try {
-    const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().trim();
-    if (!/^[a-z0-9-]{1,32}$/.test(ref)) return;
-    if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
-    if (!(INTERNAL_REFS.includes(ref) && localStorage.getItem(REF_LAST_KEY))) localStorage.setItem(REF_LAST_KEY, ref);
+    const q = new URLSearchParams(location.search);
+    const via = (q.get("via") || "").toLowerCase().trim();
+    if (!INTERNAL_REFS.includes(via)) saveRef(via);
+    saveRef(q.get("ref"));
   } catch { /* storage blocked: source just isn't recorded */ }
 }
 function storedRef() {
