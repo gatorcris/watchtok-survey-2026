@@ -326,58 +326,27 @@ function renderComplete() {
     </article>`;
 }
 
-function renderClosed() {
-  const saved = Boolean(state.contactStatus);
-  const formMarkup = saved
-    ? `<p class="contact-status" role="status">${escapeHtml(state.contactStatus)}</p>`
-    : `<form class="contact-form" data-closed-form novalidate>
-        <h3>Hear when 2027 opens</h3>
-        <p>Leave your email and we'll let you know when the 2027 survey opens. We only use it for WatchTok survey news. It is never shared with brands or creators.</p>
-        <label class="email-label">Email address
-          <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
-        </label>
-        <label class="consent-option"><input type="checkbox" name="future_research" value="true"> <span>Email me when the 2027 WatchTok survey opens.</span></label>
-        <p class="error" role="alert">${escapeHtml(state.error)}</p>
-        <div class="actions">
-          <span></span>
-          <button class="button button-primary" type="submit">Notify me</button>
-        </div>
-      </form>`;
-  app.innerHTML = `
-    <article class="survey-card">
-      <section class="panel welcome-panel brand-hero" aria-labelledby="hero-title">
-        <p class="eyebrow">For watch brands</p>
-        <h1 id="hero-title">TikTok isn't another Instagram.</h1>
-        <p class="lede">On WatchTok, the watch community on TikTok, buyers trust each other, not ads. They love buying watches from small Independents and Microbrands. The 2026 WatchTok Report shows exactly who they are and how to get them looking at your watches right away.</p>
-        <ul class="hero-checks">
-          <li>Why WatchTok is a community, not an ad channel</li>
-          <li>What they buy: the Core alone buys about 155,000 watches a year</li>
-          <li>A step-by-step playbook, from first post to weekly scorecard</li>
-        </ul>
-        <div class="brand-cta-actions hero-actions">
-          <a class="brand-cta-btn" href="findings/?ref=home" data-ref-link>See what we found <span aria-hidden="true">→</span></a>
-          <button class="brand-cta-video" type="button" data-launch-video aria-haspopup="dialog">
-            <img src="assets/launch/cris-thumb.jpg" alt="" width="44" height="44">
-            <span><span aria-hidden="true">▶</span> Watch the 90-second overview</span>
-          </button>
-        </div>
-        <div class="notice"><strong>Independent research.</strong> No watch brand has sponsored, commissioned, reviewed, or approved this survey.</div>
-      </section>
-      <section class="panel survey-2027" aria-labelledby="survey-2027-title">
-        <h2 id="survey-2027-title">The 2027 survey</h2>
-        <p>The 2026 survey is closed. Thank you to everyone who took part. The 2027 survey is being planned.</p>
-        ${formMarkup}
-        <p class="privacy-copy">To request deletion of your email, contact ${escapeHtml(SUPPORT_EMAIL)}. See our <a href="privacy.html">Privacy Statement</a>.</p>
-      </section>
-    </article>`;
-  carryRef(app);
+// The closed homepage's text lives in index.html (so search engines can read it).
+// This only updates its email form: shows an error, or swaps the form for the confirmation line.
+function updateClosed() {
+  const form = app.querySelector("[data-closed-form]");
+  if (!form) return;
+  if (state.contactStatus) {
+    const done = document.createElement("p");
+    done.className = "contact-status";
+    done.setAttribute("role", "status");
+    done.textContent = state.contactStatus;
+    form.replaceWith(done);
+    return;
+  }
+  form.querySelector(".error").textContent = state.error;
+  form.querySelector('button[type="submit"]').disabled = false;
 }
 
 function render() {
   if (surveyClosed) {
-    renderClosed();
-    app.setAttribute("tabindex", "-1");
-    app.focus({ preventScroll: true });
+    updateClosed();
+    carryRef(app);
     return;
   }
   if (state.view === "welcome") renderWelcome();
@@ -532,7 +501,7 @@ app.addEventListener("submit", async (event) => {
     state.error = "";
     if (!/^\S+@\S+\.\S+$/.test(email)) state.error = "Please enter a valid email address.";
     else if (form.get("future_research") !== "true") state.error = "Please tick the box to confirm you'd like to hear when 2027 opens.";
-    if (state.error) return renderClosed();
+    if (state.error) return updateClosed();
     try {
       authSession = authSession || await ensureAnonymousSession(false);
       await submitContactOptIn(authSession, {
@@ -546,7 +515,7 @@ app.addEventListener("submit", async (event) => {
       if (error.status === 409) state.contactStatus = "That email is already signed up. If you haven't confirmed it yet, check your inbox for our email.";
       else state.error = "We couldn't save your email. Please try again.";
     }
-    return renderClosed();
+    return updateClosed();
   }
   if (surveyClosed) return;
   if (event.target.matches("[data-contact-form]")) {

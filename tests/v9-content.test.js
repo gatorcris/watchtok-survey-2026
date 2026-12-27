@@ -46,9 +46,11 @@ test("Public pages are indexable; results, repo files and private paths stay out
   assert.doesNotMatch(findings, /noindex/);
   assert.match(results, /noindex,nofollow/);
   assert.doesNotMatch(robots, /^Disallow: \/$/m);
-  for (const path of ["/results/", "/docs/", "/supabase/", "/tests/", "/src/"]) {
+  for (const path of ["/results/", "/docs/", "/supabase/", "/tests/"]) {
     assert.match(robots, new RegExp(`^Disallow: ${path.replace(/\//g, "\\/")}$`, "m"));
   }
+  // Google has to run the pages' scripts to see them as visitors do.
+  assert.doesNotMatch(robots, /^Disallow: \/src\//m);
   assert.match(robots, /^Allow: \/findings\/$/m);
   assert.match(robots, /^Sitemap: https:\/\/watchtoksurvey\.com\/sitemap\.xml$/m);
 });
