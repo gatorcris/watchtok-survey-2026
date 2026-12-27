@@ -8,7 +8,6 @@ Disallow: /docs/
 Disallow: /supabase/
 Disallow: /tests/
 Disallow: /scripts/
-Disallow: /src/
 Disallow: /build/
 Disallow: /confirm.html
 Disallow: /unsubscribe.html

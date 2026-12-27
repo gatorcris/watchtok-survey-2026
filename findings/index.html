@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111827" />
-    <title>2026 WatchTok Survey: Key Findings | WATCHTOK SURVEY</title>
+    <title>Watch Collector Buying Statistics 2026 | WatchTok Survey</title>
     <meta
       name="description"
-      content="The 2026 WatchTok Report for watch brands: WatchTok's Core buys about 155,000 watches a year, 75% bought directly from a small watch brand, and trust beats reach."
+      content="How many watches collectors own, how many they buy and what they spend in a year. Independent 2026 survey of WatchTok, the watch community on TikTok."
     />
     <link rel="canonical" href="https://watchtoksurvey.com/findings/" />
     <meta property="og:type" content="article" />
@@ -60,6 +60,19 @@
       .f-price .brand-cta-actions { margin-top: 18px; }
       .f-text-link { color: var(--gold-dark); font-weight: 800; }
       .f-method ul { padding-left: 1.2em; }
+      .f-qa { margin: 20px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+      .f-qa > div { padding: 18px 20px; border-radius: 14px; background: #fffdf8; border: 1px solid #e6dcc8; }
+      .f-qa h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.12rem; line-height: 1.3; color: var(--ink); }
+      .f-qa p { margin: 8px 0 0; color: var(--ink-soft); }
+      .f-qa strong { color: var(--ink); }
+      .f-numbers > p { margin: 14px 0 0; }
+      .f-numbers-cta { margin-top: 20px; padding: 18px 20px; border-left: 4px solid var(--gold); background: #fff8e9; border-radius: 0 14px 14px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+      .f-numbers-cta p { margin: 0; flex: 1 1 260px; color: var(--ink); }
+      .f-numbers-cta .brand-cta-btn { margin-top: 0; }
+      .f-numbers > .f-note { font-size: .88rem; font-style: italic; }
+      .f-note a { color: var(--gold-dark); font-weight: 700; }
+      #method { scroll-margin-top: 16px; }
+      @media (max-width: 640px) { .f-qa { grid-template-columns: 1fr; } .f-numbers-cta .brand-cta-btn { display: flex; flex: 1 1 100%; justify-content: center; } }
       .findings-meta { margin-top: 30px; font-size: .9rem; color: #6b7280; }
       @media (max-width: 560px) { .persona-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .persona-grid h3 { margin: 10px 10px 0; font-size: 1rem; } .persona-grid p { margin: 4px 10px 12px; font-size: .85rem; } }
       @media (max-width: 560px) { .f-price .brand-cta-btn, .f-signup .brand-cta-btn { display: flex; justify-content: center; } }
@@ -69,6 +82,12 @@
       import { captureRef, carryRef } from "../src/ref.js";
       captureRef();
       carryRef();
+      // Jump links stay on this page (on /b/<batch>/ pages the base address would send them to /findings/).
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest('a[href^="#"]');
+        const target = link && document.getElementById(link.getAttribute("href").slice(1));
+        if (target) { event.preventDefault(); target.scrollIntoView(); }
+      });
     </script>
     <script type="application/ld+json">
     {
@@ -92,13 +111,14 @@
           "creator": { "@type": "Person", "name": "Cris Bjelajac", "jobTitle": "Research Lead", "affiliation": { "@id": "https://watchtoksurvey.com/#org" } },
           "publisher": { "@id": "https://watchtoksurvey.com/#org" },
           "datePublished": "2026-11-30",
-          "dateModified": "2026-12-16",
+          "dateModified": "2026-12-27",
           "temporalCoverage": "2026-09-06/2026-11-01",
           "spatialCoverage": "Worldwide (TikTok)",
           "isAccessibleForFree": false,
           "license": "https://watchtoksurvey.com/terms.html",
           "keywords": ["WatchTok", "TikTok", "watch enthusiasts", "microbrand watches", "consumer survey"],
           "variableMeasured": [
+            "Watches owned",
             "Watches purchased in the past 12 months",
             "Annual spending on watches",
             "Where watches were purchased, including directly from small watch brands",
@@ -165,6 +185,37 @@
               <p class="f-small">Free. Just your name and email.</p>
             </section>
 
+            <!-- Search section (Dec 27, 2026): questions people type into Google. Exact public numbers approved by Cris. -->
+            <section class="f-section f-numbers" aria-labelledby="numbers-title">
+              <h2 id="numbers-title">WatchTok collectors in numbers</h2>
+              <p>We surveyed watch collectors and enthusiasts on WatchTok, the watch community on TikTok, in fall 2026. Here's what they told us.</p>
+              <div class="f-qa">
+                <div>
+                  <h3>How many watches does a watch collector own?</h3>
+                  <p><strong>About half own 16 or more.</strong> About 1 in 8 own more than 50.</p>
+                </div>
+                <div>
+                  <h3>How many watches do collectors buy in a year?</h3>
+                  <p><strong>More than half bought 7 or more in the past year.</strong> More than a third bought 11 or more.</p>
+                </div>
+                <div>
+                  <h3>How much do collectors spend on watches in a year?</h3>
+                  <p><strong>The typical collector spent $2,500 to $4,999.</strong> About 1 in 4 spent $10,000 or more.</p>
+                </div>
+                <div>
+                  <h3>Do watch collectors buy Microbrands?</h3>
+                  <p><strong>Yes. 75% bought directly from a small watch brand in the past year.</strong></p>
+                </div>
+              </div>
+              <p>These numbers describe the WatchTok community, not every watch buyer. <a class="f-text-link" href="#method">How the survey was run</a></p>
+              <div class="f-numbers-cta">
+                <p><strong>Run a watch brand?</strong> See how many plan to buy a Microbrand at your price next.</p>
+                <a class="brand-cta-btn" href="../results/?ref=findings" data-ref-link>Open the free preview <span aria-hidden="true">→</span></a>
+              </div>
+              <p class="f-note">Using these numbers? Please do. Credit "WatchTok Survey, 2026" and link to <a href="https://watchtoksurvey.com/findings/">this page</a>.</p>
+              <p class="f-note">More watch research: <a href="https://horologius.com/reports/microbrand-market-report-2026/" target="_blank" rel="noopener">Horologius Microbrand Market Report 2026</a> on what people search for, and the <a href="https://www.deloitte.com/content/dam/assets-shared/docs/industries/consumer/2025/deloitte-swiss-watch-industry-study.pdf" target="_blank" rel="noopener">Deloitte Swiss Watch Industry Study 2025</a> on watch buyers in general.</p>
+            </section>
+
             <!-- 5. What's inside the full report -->
             <section class="f-section" aria-labelledby="inside-title">
               <h2 id="inside-title">The free preview shows the market. The full report shows how to sell to it.</h2>
@@ -198,7 +249,7 @@
             </section>
 
             <!-- 6. Method -->
-            <section class="f-section f-method" aria-labelledby="method-title">
+            <section class="f-section f-method" id="method" aria-labelledby="method-title">
               <h2 id="method-title">How the survey was run</h2>
               <ul>
                 <li><strong>Who:</strong> 309 completed responses, 43 questions each, from members of the WatchTok community, recruited through watch creators on TikTok. The survey was distributed only on TikTok, so these figures describe the WatchTok community, not watch buyers in general.</li>
@@ -210,7 +261,7 @@
               <p>Also from the survey: 80.7% spend $1,000 or more a year on watches, and 52% posted original watch videos in the past 90 days, from quick wristchecks to fully edited reviews.</p>
             </section>
 
-            <p class="findings-meta">By Cris Bjelajac, Research Lead, WatchTok Survey · Last updated December 16, 2026 · Questions: <a href="mailto:hello@watchtoksurvey.com">hello@watchtoksurvey.com</a> · <a href="../privacy.html">Privacy</a></p>
+            <p class="findings-meta">By Cris Bjelajac, Research Lead, WatchTok Survey · Last updated December 27, 2026 · Questions: <a href="mailto:hello@watchtoksurvey.com">hello@watchtoksurvey.com</a> · <a href="../privacy.html">Privacy</a></p>
           </section>
         </article>
       </main>
