@@ -3,6 +3,7 @@
 // asks for content; the database decides what each account may receive.
 
 import { CHECKOUT_LIVE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPPORT_EMAIL, TERMS_VERSION } from "../src/config.js";
+import { captureRef, storedLastRef, storedRef } from "../src/ref.js";
 
 // Kept separate from the survey's anonymous session so the two never mix.
 const AUTH_KEY = "watchtok-results-auth-v1";
@@ -651,34 +652,7 @@ async function onRedeem(event) {
   }
 }
 
-// Where a visitor came from (e.g. watchtoksurvey.com/results/?ref=windup on the brand card).
-// Kept on the device as first touch, so it survives the email-confirmation round trip.
-const REF_KEY = "watchtok-results-ref";
-const REF_LAST_KEY = "watchtok-results-ref-last";
-const INTERNAL_REFS = ["home", "findings"];
-// First ref is never overwritten; the last ref is the most recent outside ref (see src/ref.js).
-// `via` carries the outside source from /findings/ or /b/<batch>/ (see src/ref.js), so it survives a
-// switch of browser; it is saved before the page's own `ref` tag.
-function saveRef(raw) {
-  const ref = (raw || "").toLowerCase().trim();
-  if (!/^[a-z0-9-]{1,32}$/.test(ref)) return;
-  if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref);
-  if (!(INTERNAL_REFS.includes(ref) && localStorage.getItem(REF_LAST_KEY))) localStorage.setItem(REF_LAST_KEY, ref);
-}
-function captureRef() {
-  try {
-    const q = new URLSearchParams(location.search);
-    const via = (q.get("via") || "").toLowerCase().trim();
-    if (!INTERNAL_REFS.includes(via)) saveRef(via);
-    saveRef(q.get("ref"));
-  } catch { /* storage blocked: source just isn't recorded */ }
-}
-function storedRef() {
-  try { return localStorage.getItem(REF_KEY) || null; } catch { return null; }
-}
-function storedLastRef() {
-  try { return localStorage.getItem(REF_LAST_KEY) || null; } catch { return null; }
-}
+// Where a visitor came from: captureRef/storedRef/storedLastRef are shared with the other pages (src/ref.js).
 
 async function loadAccessRequest() {
   try {

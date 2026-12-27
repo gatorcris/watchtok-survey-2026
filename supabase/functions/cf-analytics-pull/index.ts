@@ -5,6 +5,8 @@
 //  - the daily 'total' row is the sum of that day's path rows, so it always matches the page breakdown
 //    (Cloudflare's separate date-only totals query returned wrong counts);
 //  - each run replaces every row for the days it fetched (cf_replace_days), so stale rows can't linger.
+// Dec 27, 2026 (supabase/034): also stores dimension 'source_page', value "<referring site> <page>"
+// (e.g. "www.google.com /findings/"): which page each outside site sent people to.
 // Optional JSON body {"days": N} (1-14) re-pulls a longer window, e.g. to repair history.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -14,6 +16,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const Q = `query($a: string!, $s: Date!, $e: Date!) { viewer { accounts(filter: {accountTag: $a}) {
   path: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: $s, date_leq: $e}, orderBy: [count_DESC]) { count sum { visits } dimensions { date v: requestPath } }
   referrer: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: $s, date_leq: $e}, orderBy: [count_DESC]) { count sum { visits } dimensions { date v: refererHost } }
+  source_page: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: $s, date_leq: $e}, orderBy: [count_DESC]) { count sum { visits } dimensions { date r: refererHost p: requestPath } }
   country: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: {date_geq: $s, date_leq: $e}, orderBy: [count_DESC]) { count sum { visits } dimensions { date v: countryName } }
   device: rumPageloadEventsAdaptiveGroups(limit: 1000, filter: {date_geq: $s, date_leq: $e}, orderBy: [count_DESC]) { count sum { visits } dimensions { date v: deviceType } }
 } } }`;
@@ -59,6 +62,11 @@ Deno.serve(async (req) => {
             t.page_views += pv; t.visits += visits; totals.set(d, t);
           }
         }
+      }
+      for (const g of acct.source_page ?? []) {
+        const { date, r: site, p: page } = g.dimensions;
+        if (date !== d || !site || /(^|\.)watchtoksurvey\.com$/.test(site)) continue; // outside sites only
+        rows.push({ day: d, dimension: "source_page", value: `${site} ${page}`.slice(0, 300), page_views: g.count ?? 0, visits: g.sum?.visits ?? 0 });
       }
     }
     // One total row per fetched day, including days with no traffic (0).
