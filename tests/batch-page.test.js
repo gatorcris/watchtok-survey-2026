@@ -27,8 +27,7 @@ test("outside ref travels with the site's own buttons as `via` and is saved befo
   const ref = read("src/ref.js");
   const app = read("results/app.js");
   assert.match(ref, /url\.searchParams\.set\("via", via\)/);
-  for (const src of [ref, app]) {
-    assert.match(src, /const via = \(q\.get\("via"\) \|\| ""\)/);
-    assert.ok(src.indexOf("saveRef(via)") < src.indexOf('saveRef(q.get("ref"))'), "via must be saved before ref");
-  }
+  assert.match(ref, /const via = \(q\.get\("via"\) \|\| ""\)/);
+  assert.ok(ref.indexOf("saveRef(via)") < ref.indexOf("saveRef(ref)"), "via must be saved before ref");
+  assert.match(app, /import \{ captureRef, storedLastRef, storedRef \} from "\.\.\/src\/ref\.js";/);
 });
