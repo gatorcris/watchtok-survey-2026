@@ -935,25 +935,34 @@ function addWatermark(email) {
   app.appendChild(tag);
 }
 
+// What the full report gives a brand (copy approved by Cris, Dec 30, 2026). Never name Trusted Tokkers here.
+const FULL_REPORT_GIVES = [
+  ["Your first 30 days.", "A week-by-week plan for where you are today, and six things to count each week so you know it’s working."],
+  ["How to get your watch reviewed.", "Who to pick, how to approach them and when to send it. You also get a first message to copy, a press kit checklist and a loaner agreement checklist."],
+  ["Three brand stories.", "Two founders tell you how WatchTok turned their sales around. A third brand hired the wrong voices, and you’ll see how it won people back."],
+  ["The four kinds of buyers.", "What each one spends, what earns their trust and how to approach them. You’ll also meet the inner circle WatchTok listens to before it buys."],
+  ["What works on WatchTok and what wastes your money.", "Three rules to follow, and the tactics to skip."],
+  ["Every answer to all 43 questions.", "Look up anything we didn’t cover."]
+];
+
 function lockedPanel(toc, unlocked, request) {
-  const locked = toc.filter((s) => !unlocked.has(s.id));
-  if (!locked.length) return "";
+  if (!toc.some((s) => !unlocked.has(s.id))) return "";
   const { email, accessEnded, accessUntil } = current.member;
   const heading = accessEnded
     ? `Your full access ended on ${accessDay(accessUntil)}`
-    : "There's more behind this preview";
+    : "The preview shows you the market. The full report shows you how to sell to it.";
   const lead = accessEnded
     ? (checkoutOn() ? "You're back on the free preview. Buy full access again below. Full access includes:"
       : "You're back on the free preview. Request full access again, or use an access code. Full access includes:")
-    : "Full access adds:";
+    : "";
   return `
     <section class="locked-panel" id="locked">
       <div class="wrap">
         <div class="locked-card">
           <div class="kicker">Full report</div>
           <h2 class="section-title">${esc(heading)}</h2>
-          <p class="lead-text">${lead}</p>
-          <ul>${locked.map((s) => `<li>${esc(s.title)}</li>`).join("")}</ul>
+          ${lead ? `<p class="lead-text">${lead}</p>` : ""}
+          <ul class="gives">${FULL_REPORT_GIVES.map(([name, text]) => `<li><strong>${esc(name)}</strong> ${esc(text)}</li>`).join("")}</ul>
           ${checkoutOn() ? buyBlock(email) : `
           <div class="access-request">
             ${request ? requestedNote(email) : `
@@ -989,6 +998,7 @@ async function renderReport(notice = "") {
   const unlocked = new Set([...sample.sections, ...(full?.sections || [])].map((s) => s.id));
 
   // Put sections back in report order.
+  app.dataset.tier = hasFull ? "full" : "preview"; // report.css shows .only-preview / .only-full text by this
   const holder = document.createElement("div");
   holder.innerHTML = withAssets(sample.html, urls) + (full ? withAssets(full.html, urls) : "");
   const hero = holder.querySelector("header.hero");
@@ -998,6 +1008,15 @@ async function renderReport(notice = "") {
   app.innerHTML = buildNav(toc, unlocked);
   if (hero) app.appendChild(hero);
   ordered.forEach((el) => app.appendChild(el));
+  const planSample = hasFull ? null : holder.querySelector("#plan-sample");
+  if (planSample) {
+    app.appendChild(planSample);
+    const cta = planSample.querySelector("#plan-sample-cta");
+    if (cta && checkoutOn()) {
+      cta.hidden = false;
+      cta.addEventListener("click", () => funnel("plan_sample_click"));
+    }
+  }
   app.insertAdjacentHTML("beforeend", lockedPanel(toc, unlocked, request));
   if (footer) app.appendChild(footer);
   // In-report links to locked sections (e.g. the hero's "In this report" list) go to the full-access panel.

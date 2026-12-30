@@ -88,6 +88,10 @@ nav.top a.locked::after { content: " 🔒"; font-size: .7rem; }
 .locked-panel ul { margin: 14px 0 22px; padding: 0; list-style: none; display: grid; gap: 8px; }
 .locked-panel li { color: var(--ink-soft); font-size: .95rem; }
 .locked-panel li::before { content: "🔒 "; }
+.locked-panel ul.gives { gap: 12px; max-width: 74ch; }
+.locked-panel ul.gives li { position: relative; padding-left: 26px; line-height: 1.5; }
+.locked-panel ul.gives li::before { content: "✓"; position: absolute; left: 0; color: var(--gold); font-weight: 800; }
+.locked-panel ul.gives strong { color: var(--ink); }
 .locked-panel .gate-form { max-width: 420px; }
 .locked-panel .access-request { max-width: 460px; margin: 4px 0 22px; }
 .locked-panel .access-btn {
