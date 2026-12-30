@@ -50,7 +50,9 @@ export function splitReport(html, { version = "draft", sampleSections = SAMPLE_S
     id: m[1],
     title: navTitles[m[1]] || m[1],
     html: m[0],
-    tier: sampleSections.includes(m[1]) ? "sample" : "full"
+    // data-preview-only: shown only to free-preview readers (results/app.js); never in the table of contents.
+    previewOnly: /^<section\b[^>]*\bdata-preview-only\b/.test(m[0]),
+    tier: sampleSections.includes(m[1]) || /^<section\b[^>]*\bdata-preview-only\b/.test(m[0]) ? "sample" : "full"
   }));
   if (!sections.length) throw new Error("No <section id=...> blocks found in the report.");
   for (const id of sampleSections) {
@@ -105,14 +107,14 @@ export function splitReport(html, { version = "draft", sampleSections = SAMPLE_S
       tier,
       version,
       builtAt: new Date().toISOString(),
-      sections: own.map(({ id, title }) => ({ id, title })),
+      sections: own.filter((s) => !s.previewOnly).map(({ id, title }) => ({ id, title })),
       html: htmlParts.join("\n"),
       charts: chartJs,
       assets: []
     };
   }
   // The sample bundle carries the full table of contents so locked sections can be listed by title.
-  bundles.sample.toc = sections.map(({ id, title, tier }) => ({ id, title, tier }));
+  bundles.sample.toc = sections.filter((s) => !s.previewOnly).map(({ id, title, tier }) => ({ id, title, tier }));
 
   // Assign each image to the lowest tier that uses it.
   const assetRefs = (text) => [...new Set([...text.matchAll(/assets\/([\w.-]+\.(?:png|jpe?g|svg|webp))/g)].map((m) => m[1]))];
