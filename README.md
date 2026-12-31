@@ -36,6 +36,8 @@ The live test creates one clearly marked `is_test=true` response.
 
 Upload the project contents to `gatorcris/watchtok-survey-2026`. GitHub Pages serves the participant client directly; there is no build step.
 
+Every merge to `main` starts a GitHub Pages deployment, which normally takes about a minute. If a run stays queued and can't be cancelled or re-run (Dec 30, 2026), merging any small change starts a fresh one.
+
 - Official survey: https://watchtoksurvey.com/
 - Creator-neutral QR card: https://watchtoksurvey.com/assets/watchtok-survey-qr-mobile.png
 - Test response: https://watchtoksurvey.com/?test=1
